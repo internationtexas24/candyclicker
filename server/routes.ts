@@ -1,0 +1,355 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertGameSaveSchema, insertBuildingSchema, insertUpgradeSchema, insertAchievementSchema } from "@shared/schema";
+import { z } from "zod";
+
+// Building configuration
+const BUILDING_CONFIG = {
+  candyMakers: { baseCost: 150, baseProduction: 0.5, costMultiplier: 1.15 },
+  candyMachines: { baseCost: 1200, baseProduction: 4, costMultiplier: 1.15 },
+  candyFactories: { baseCost: 8500, baseProduction: 20, costMultiplier: 1.15 },
+  candyLabs: { baseCost: 50000, baseProduction: 100, costMultiplier: 1.15 },
+};
+
+// Upgrade configuration
+const UPGRADE_CONFIG = {
+  sugarRushFingers: { cost: 500, effect: 'clickPower', multiplier: 2 },
+  happyCandyMakers: { cost: 2500, effect: 'candyMakers', multiplier: 1.5 },
+  turboMachines: { cost: 15000, effect: 'candyMachines', multiplier: 1.5 },
+  efficientFactories: { cost: 100000, effect: 'candyFactories', multiplier: 1.5 },
+};
+
+// Achievement configuration
+const ACHIEVEMENT_CONFIG = {
+  sweetStart: { requirement: { type: 'totalCandies', value: 100 } },
+  clickMaster: { requirement: { type: 'totalClicks', value: 1000 } },
+  candyMaker: { requirement: { type: 'building', building: 'candyMakers', value: 10 } },
+  industrialist: { requirement: { type: 'building', building: 'candyMachines', value: 5 } },
+  tycoon: { requirement: { type: 'totalCandies', value: 1000000 } },
+};
+
+function calculateBuildingCost(baseCost: number, count: number, multiplier: number): number {
+  return Math.floor(baseCost * Math.pow(multiplier, count));
+}
+
+function calculateCandiesPerSecond(buildings: any[], upgrades: any[]): number {
+  let cps = 0;
+  
+  for (const building of buildings) {
+    const config = BUILDING_CONFIG[building.type as keyof typeof BUILDING_CONFIG];
+    if (config) {
+      let production = config.baseProduction * building.count;
+      
+      // Apply upgrade multipliers
+      const relevantUpgrade = upgrades.find(u => u.type === `efficient${building.type.charAt(0).toUpperCase() + building.type.slice(1)}` && u.purchased);
+      if (relevantUpgrade) {
+        const upgradeConfig = UPGRADE_CONFIG[relevantUpgrade.type as keyof typeof UPGRADE_CONFIG];
+        if (upgradeConfig && upgradeConfig.effect === building.type) {
+          production *= upgradeConfig.multiplier;
+        }
+      }
+      
+      cps += production;
+    }
+  }
+  
+  return Math.round(cps * 100) / 100;
+}
+
+function checkAchievements(gameSave: any, buildings: any[], totalClicks: number, totalCandies: number): string[] {
+  const newAchievements: string[] = [];
+  
+  for (const [achievementType, config] of Object.entries(ACHIEVEMENT_CONFIG)) {
+    const { requirement } = config;
+    
+    switch (requirement.type) {
+      case 'totalCandies':
+        if (totalCandies >= requirement.value) {
+          newAchievements.push(achievementType);
+        }
+        break;
+      case 'totalClicks':
+        if (totalClicks >= requirement.value) {
+          newAchievements.push(achievementType);
+        }
+        break;
+      case 'building':
+        const buildingRequirement = requirement as { type: string; building: string; value: number };
+        const buildingCount = buildings.find(b => b.type === buildingRequirement.building)?.count || 0;
+        if (buildingCount >= buildingRequirement.value) {
+          newAchievements.push(achievementType);
+        }
+        break;
+    }
+  }
+  
+  return newAchievements;
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Game save routes
+  app.get('/api/game/save', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      let gameSave = await storage.getGameSave(userId);
+      
+      if (!gameSave) {
+        // Create new game save
+        gameSave = await storage.createGameSave({ userId });
+      }
+      
+      const [buildings, upgrades, achievements] = await Promise.all([
+        storage.getBuildings(gameSave.id),
+        storage.getUpgrades(gameSave.id),
+        storage.getAchievements(gameSave.id),
+      ]);
+      
+      const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+      
+      res.json({
+        gameSave: { ...gameSave, candiesPerSecond },
+        buildings,
+        upgrades,
+        achievements,
+      });
+    } catch (error) {
+      console.error("Error fetching game save:", error);
+      res.status(500).json({ message: "Failed to fetch game save" });
+    }
+  });
+
+  app.post('/api/game/click', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { clicks } = req.body;
+      
+      if (typeof clicks !== 'number' || clicks <= 0) {
+        return res.status(400).json({ message: "Invalid click count" });
+      }
+      
+      const gameSave = await storage.getGameSave(userId);
+      if (!gameSave) {
+        return res.status(404).json({ message: "Game save not found" });
+      }
+      
+      const [buildings, upgrades, achievements] = await Promise.all([
+        storage.getBuildings(gameSave.id),
+        storage.getUpgrades(gameSave.id),
+        storage.getAchievements(gameSave.id),
+      ]);
+      
+      // Calculate click power
+      let clickPower = parseInt(gameSave.clickPower.toString());
+      const fingerUpgrade = upgrades.find(u => u.type === 'sugarRushFingers' && u.purchased);
+      if (fingerUpgrade) {
+        clickPower *= UPGRADE_CONFIG.sugarRushFingers.multiplier;
+      }
+      
+      const candiesGained = clicks * clickPower;
+      const newTotalClicks = gameSave.totalClicks + clicks;
+      const newCandies = parseInt(gameSave.candies.toString()) + candiesGained;
+      const newTotalCandies = parseInt(gameSave.totalCandies.toString()) + candiesGained;
+      
+      // Check for achievements
+      const existingAchievementTypes = achievements.map(a => a.type);
+      const newAchievements = checkAchievements(gameSave, buildings, newTotalClicks, newTotalCandies)
+        .filter(type => !existingAchievementTypes.includes(type));
+      
+      // Unlock new achievements
+      for (const achievementType of newAchievements) {
+        await storage.unlockAchievement({
+          gameSaveId: gameSave.id,
+          type: achievementType,
+        });
+      }
+      
+      const updatedGameSave = await storage.updateGameSave(userId, {
+        candies: newCandies.toString(),
+        totalCandies: newTotalCandies.toString(),
+        totalClicks: newTotalClicks,
+      });
+      
+      const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+      
+      res.json({
+        candiesGained,
+        gameSave: { ...updatedGameSave, candiesPerSecond },
+        newAchievements,
+      });
+    } catch (error) {
+      console.error("Error processing click:", error);
+      res.status(500).json({ message: "Failed to process click" });
+    }
+  });
+
+  app.post('/api/game/building/purchase', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { buildingType } = req.body;
+      
+      if (!BUILDING_CONFIG[buildingType as keyof typeof BUILDING_CONFIG]) {
+        return res.status(400).json({ message: "Invalid building type" });
+      }
+      
+      const gameSave = await storage.getGameSave(userId);
+      if (!gameSave) {
+        return res.status(404).json({ message: "Game save not found" });
+      }
+      
+      const buildings = await storage.getBuildings(gameSave.id);
+      const existingBuilding = buildings.find(b => b.type === buildingType);
+      const currentCount = existingBuilding?.count || 0;
+      
+      const config = BUILDING_CONFIG[buildingType as keyof typeof BUILDING_CONFIG];
+      const cost = calculateBuildingCost(config.baseCost, currentCount, config.costMultiplier);
+      const currentCandies = parseInt(gameSave.candies.toString());
+      
+      if (currentCandies < cost) {
+        return res.status(400).json({ message: "Not enough candies" });
+      }
+      
+      // Purchase building
+      await storage.upsertBuilding({
+        gameSaveId: gameSave.id,
+        type: buildingType,
+        count: currentCount + 1,
+        level: 1,
+      });
+      
+      const updatedGameSave = await storage.updateGameSave(userId, {
+        candies: (currentCandies - cost).toString(),
+      });
+      
+      const updatedBuildings = await storage.getBuildings(gameSave.id);
+      const upgrades = await storage.getUpgrades(gameSave.id);
+      const candiesPerSecond = calculateCandiesPerSecond(updatedBuildings, upgrades);
+      
+      res.json({
+        cost,
+        gameSave: { ...updatedGameSave, candiesPerSecond },
+        buildings: updatedBuildings,
+      });
+    } catch (error) {
+      console.error("Error purchasing building:", error);
+      res.status(500).json({ message: "Failed to purchase building" });
+    }
+  });
+
+  app.post('/api/game/upgrade/purchase', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { upgradeType } = req.body;
+      
+      if (!UPGRADE_CONFIG[upgradeType as keyof typeof UPGRADE_CONFIG]) {
+        return res.status(400).json({ message: "Invalid upgrade type" });
+      }
+      
+      const gameSave = await storage.getGameSave(userId);
+      if (!gameSave) {
+        return res.status(404).json({ message: "Game save not found" });
+      }
+      
+      const upgrades = await storage.getUpgrades(gameSave.id);
+      const existingUpgrade = upgrades.find(u => u.type === upgradeType);
+      
+      if (existingUpgrade?.purchased) {
+        return res.status(400).json({ message: "Upgrade already purchased" });
+      }
+      
+      const config = UPGRADE_CONFIG[upgradeType as keyof typeof UPGRADE_CONFIG];
+      const currentCandies = parseInt(gameSave.candies.toString());
+      
+      if (currentCandies < config.cost) {
+        return res.status(400).json({ message: "Not enough candies" });
+      }
+      
+      // Purchase upgrade
+      await storage.purchaseUpgrade({
+        gameSaveId: gameSave.id,
+        type: upgradeType,
+      });
+      
+      const updatedGameSave = await storage.updateGameSave(userId, {
+        candies: (currentCandies - config.cost).toString(),
+      });
+      
+      const updatedUpgrades = await storage.getUpgrades(gameSave.id);
+      const buildings = await storage.getBuildings(gameSave.id);
+      const candiesPerSecond = calculateCandiesPerSecond(buildings, updatedUpgrades);
+      
+      res.json({
+        cost: config.cost,
+        gameSave: { ...updatedGameSave, candiesPerSecond },
+        upgrades: updatedUpgrades,
+      });
+    } catch (error) {
+      console.error("Error purchasing upgrade:", error);
+      res.status(500).json({ message: "Failed to purchase upgrade" });
+    }
+  });
+
+  app.post('/api/game/passive-income', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { secondsElapsed } = req.body;
+      
+      if (typeof secondsElapsed !== 'number' || secondsElapsed <= 0) {
+        return res.status(400).json({ message: "Invalid seconds elapsed" });
+      }
+      
+      const gameSave = await storage.getGameSave(userId);
+      if (!gameSave) {
+        return res.status(404).json({ message: "Game save not found" });
+      }
+      
+      const [buildings, upgrades] = await Promise.all([
+        storage.getBuildings(gameSave.id),
+        storage.getUpgrades(gameSave.id),
+      ]);
+      
+      const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+      const passiveIncome = Math.floor(candiesPerSecond * secondsElapsed);
+      
+      if (passiveIncome > 0) {
+        const currentCandies = parseInt(gameSave.candies.toString());
+        const currentTotalCandies = parseInt(gameSave.totalCandies.toString());
+        
+        const updatedGameSave = await storage.updateGameSave(userId, {
+          candies: (currentCandies + passiveIncome).toString(),
+          totalCandies: (currentTotalCandies + passiveIncome).toString(),
+          playtimeSeconds: gameSave.playtimeSeconds + secondsElapsed,
+        });
+        
+        res.json({
+          passiveIncome,
+          gameSave: { ...updatedGameSave, candiesPerSecond },
+        });
+      } else {
+        res.json({ passiveIncome: 0, gameSave: { ...gameSave, candiesPerSecond } });
+      }
+    } catch (error) {
+      console.error("Error processing passive income:", error);
+      res.status(500).json({ message: "Failed to process passive income" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
