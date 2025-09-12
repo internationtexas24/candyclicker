@@ -9,6 +9,7 @@ import MainGameArea from '@/components/MainGameArea';
 import StatsPanel from '@/components/StatsPanel';
 import ShopPanel from '@/components/ShopPanel';
 import AchievementNotification from '@/components/AchievementNotification';
+import { UPGRADE_EFFECTS } from '@shared/upgradeEffects';
 
 interface GameState {
   gameSave: {
@@ -208,32 +209,12 @@ export default function Game() {
     if (!gameState) return 1;
     let power = parseInt(gameState.gameSave.clickPower.toString());
     
-    // Apply all click power upgrades
+    // Apply all click power upgrades using shared effects
     const purchasedUpgrades = gameState.upgrades.filter(u => u.purchased);
     for (const upgrade of purchasedUpgrades) {
-      // Define upgrade effects client-side to match server
-      const upgradeEffects: Record<string, { effect: string; multiplier: number }> = {
-        sugarRushFingers: { effect: 'clickPower', multiplier: 2 },
-        goldenFinger: { effect: 'clickPower', multiplier: 1.2 },
-        diamondTouch: { effect: 'clickPower', multiplier: 1.5 },
-        rainbowClick: { effect: 'clickPower', multiplier: 3 },
-        cosmicFinger: { effect: 'clickPower', multiplier: 1.3 },
-        infiniteTouch: { effect: 'clickPower', multiplier: 4 },
-        godlyClick: { effect: 'clickPower', multiplier: 1.4 },
-        universalFinger: { effect: 'clickPower', multiplier: 5 },
-        transcendentTouch: { effect: 'clickPower', multiplier: 1.5 },
-        omnipotentClick: { effect: 'clickPower', multiplier: 10 },
-        fingerOfPower: { effect: 'clickPower', multiplier: 1.25 },
-        handOfGold: { effect: 'clickPower', multiplier: 1.35 },
-        armOfStrength: { effect: 'clickPower', multiplier: 1.45 },
-        bodyOfMight: { effect: 'clickPower', multiplier: 1.55 },
-        spiritOfCandy: { effect: 'clickPower', multiplier: 1.65 },
-        prestigeClick: { effect: 'clickPower', multiplier: 100 },
-      };
-      
-      const upgradeConfig = upgradeEffects[upgrade.type];
-      if (upgradeConfig && upgradeConfig.effect === 'clickPower') {
-        power = Math.floor(power * upgradeConfig.multiplier);
+      const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+      if (upgradeEffect && upgradeEffect.effect === 'clickPower') {
+        power = Math.floor(power * upgradeEffect.multiplier);
       }
     }
     

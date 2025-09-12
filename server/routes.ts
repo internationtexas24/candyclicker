@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./auth";
 import { insertGameSaveSchema, insertBuildingSchema, insertUpgradeSchema, insertAchievementSchema } from "@shared/schema";
+import { UPGRADE_EFFECTS } from "@shared/upgradeEffects";
 import { z } from "zod";
 
 // Rate limiting with sliding window (500 clicks per second per user)
@@ -373,24 +374,63 @@ function calculateBuildingCost(baseCost: number, count: number, multiplier: numb
 
 function calculateCandiesPerSecond(buildings: any[], upgrades: any[]): number {
   let cps = 0;
+  let globalMultiplier = 1;
+  const purchasedUpgrades = upgrades.filter(u => u.purchased);
 
+  // Calculate base production for each building
   for (const building of buildings) {
     const config = BUILDING_CONFIG[building.type as keyof typeof BUILDING_CONFIG];
     if (config) {
       let production = config.baseProduction * building.count;
 
-      // Apply upgrade multipliers
-      const relevantUpgrade = upgrades.find(u => u.type === `efficient${building.type.charAt(0).toUpperCase() + building.type.slice(1)}` && u.purchased);
-      if (relevantUpgrade) {
-        const upgradeConfig = UPGRADE_CONFIG[relevantUpgrade.type as keyof typeof UPGRADE_CONFIG];
-        if (upgradeConfig && upgradeConfig.effect === building.type) {
-          production *= upgradeConfig.multiplier;
+      // Apply building-specific upgrades
+      for (const upgrade of purchasedUpgrades) {
+        const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+        if (upgradeEffect && upgradeEffect.effect === building.type) {
+          production *= upgradeEffect.multiplier;
         }
       }
 
       cps += production;
     }
   }
+
+  // Apply global production multipliers
+  for (const upgrade of purchasedUpgrades) {
+    const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+    if (upgradeEffect && upgradeEffect.effect === 'globalProduction') {
+      globalMultiplier *= upgradeEffect.multiplier;
+    }
+  }
+
+  // Apply building synergy multipliers
+  let synergyMultiplier = 1;
+  for (const upgrade of purchasedUpgrades) {
+    const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+    if (upgradeEffect && upgradeEffect.effect === 'buildingSynergy') {
+      synergyMultiplier *= upgradeEffect.multiplier;
+    }
+  }
+
+  // Apply efficiency multipliers
+  let efficiencyMultiplier = 1;
+  for (const upgrade of purchasedUpgrades) {
+    const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+    if (upgradeEffect && upgradeEffect.effect === 'efficiency') {
+      efficiencyMultiplier *= upgradeEffect.multiplier;
+    }
+  }
+
+  // Apply combo multipliers
+  let comboMultiplier = 1;
+  for (const upgrade of purchasedUpgrades) {
+    const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+    if (upgradeEffect && upgradeEffect.effect === 'comboMultiplier') {
+      comboMultiplier *= upgradeEffect.multiplier;
+    }
+  }
+
+  cps *= globalMultiplier * synergyMultiplier * efficiencyMultiplier * comboMultiplier;
 
   return Math.round(cps * 100) / 100;
 }
@@ -515,12 +555,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate click power with all purchased upgrades
       let clickPower = parseInt(gameSave.clickPower.toString());
       
-      // Apply all click power upgrades
+      // Apply all click power upgrades using shared effects
       const purchasedUpgrades = upgrades.filter(u => u.purchased);
       for (const upgrade of purchasedUpgrades) {
-        const upgradeConfig = UPGRADE_CONFIG[upgrade.type as keyof typeof UPGRADE_CONFIG];
-        if (upgradeConfig && upgradeConfig.effect === 'clickPower') {
-          clickPower = Math.floor(clickPower * upgradeConfig.multiplier);
+        const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+        if (upgradeEffect && upgradeEffect.effect === 'clickPower') {
+          clickPower = Math.floor(clickPower * upgradeEffect.multiplier);
         }
       }
 
@@ -741,12 +781,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Calculate auto-clicker rate and power
       for (const upgrade of purchasedUpgrades) {
-        const upgradeConfig = UPGRADE_CONFIG[upgrade.type as keyof typeof UPGRADE_CONFIG];
-        if (upgradeConfig) {
-          if (upgradeConfig.effect === 'autoClicker') {
-            autoClickerRate += upgradeConfig.multiplier;
-          } else if (upgradeConfig.effect === 'clickPower') {
-            autoClickPower = Math.floor(autoClickPower * upgradeConfig.multiplier);
+        const upgradeEffect = UPGRADE_EFFECTS[upgrade.type];
+        if (upgradeEffect) {
+          if (upgradeEffect.effect === 'autoClicker') {
+            autoClickerRate += upgradeEffect.multiplier;
+          } else if (upgradeEffect.effect === 'clickPower') {
+            autoClickPower = Math.floor(autoClickPower * upgradeEffect.multiplier);
           }
         }
       }
