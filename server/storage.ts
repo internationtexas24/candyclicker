@@ -15,11 +15,12 @@ import {
   type InsertUpgrade,
   type Achievement,
   type InsertAchievement,
+  type LeaderboardEntry,
 } from "@shared/schema";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (updated for custom auth)
@@ -46,6 +47,10 @@ export interface IStorage {
   // Achievement operations
   getAchievements(gameSaveId: string): Promise<Achievement[]>;
   unlockAchievement(achievement: InsertAchievement): Promise<Achievement>;
+  
+  // Leaderboard operations
+  getLeaderboard(limit?: number, offset?: number): Promise<LeaderboardEntry[]>;
+  getUserLeaderboardPosition(userId: string): Promise<{ rank: number; entry: LeaderboardEntry } | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -187,6 +192,82 @@ export class DatabaseStorage implements IStorage {
       .onConflictDoNothing()
       .returning();
     return achievement;
+  }
+
+  // Leaderboard operations
+  async getLeaderboard(limit: number = 50, offset: number = 0): Promise<LeaderboardEntry[]> {
+    const results = await db
+      .select({
+        userId: users.id,
+        username: users.username,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        totalCandies: gameSaves.totalCandies,
+        candiesPerSecond: gameSaves.candiesPerSecond,
+        totalClicks: gameSaves.totalClicks,
+        playtimeSeconds: gameSaves.playtimeSeconds,
+        updatedAt: gameSaves.updatedAt,
+      })
+      .from(gameSaves)
+      .innerJoin(users, eq(gameSaves.userId, users.id))
+      .orderBy(desc(gameSaves.totalCandies), desc(gameSaves.updatedAt))
+      .limit(limit)
+      .offset(offset);
+
+    return results.map((result, index) => ({
+      rank: offset + index + 1,
+      userId: result.userId,
+      username: result.username,
+      firstName: result.firstName,
+      lastName: result.lastName,
+      profileImageUrl: result.profileImageUrl,
+      totalCandies: result.totalCandies,
+      candiesPerSecond: result.candiesPerSecond,
+      totalClicks: result.totalClicks,
+      playtimeSeconds: result.playtimeSeconds,
+      updatedAt: result.updatedAt,
+    }));
+  }
+
+  async getUserLeaderboardPosition(userId: string): Promise<{ rank: number; entry: LeaderboardEntry } | null> {
+    // Get the user's game save
+    const userGameSave = await this.getGameSave(userId);
+    if (!userGameSave) {
+      return null;
+    }
+
+    // Count how many users have more total candies than this user
+    const [rankResult] = await db
+      .select({
+        rank: sql<number>`COUNT(*) + 1`.as('rank'),
+      })
+      .from(gameSaves)
+      .where(sql`${gameSaves.totalCandies} > ${userGameSave.totalCandies}`);
+
+    const rank = rankResult?.rank || 1;
+
+    // Get the user information
+    const user = await this.getUser(userId);
+    if (!user) {
+      return null;
+    }
+
+    const entry: LeaderboardEntry = {
+      rank,
+      userId: user.id,
+      username: user.username,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      profileImageUrl: user.profileImageUrl,
+      totalCandies: userGameSave.totalCandies,
+      candiesPerSecond: userGameSave.candiesPerSecond,
+      totalClicks: userGameSave.totalClicks,
+      playtimeSeconds: userGameSave.playtimeSeconds,
+      updatedAt: userGameSave.updatedAt,
+    };
+
+    return { rank, entry };
   }
 }
 

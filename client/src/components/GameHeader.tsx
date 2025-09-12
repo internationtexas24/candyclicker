@@ -1,5 +1,6 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
+import { Link } from 'wouter';
 
 export default function GameHeader() {
   const { user } = useAuth();
@@ -16,9 +17,9 @@ export default function GameHeader() {
           </div>
           
           <nav className="hidden md:flex items-center space-x-6">
-            <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
+            <Link href="/leaderboard" className="text-muted-foreground hover:text-foreground transition-colors" data-testid="link-leaderboard">
               Leaderboard
-            </a>
+            </Link>
             <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
               Achievements
             </a>

@@ -50,7 +50,14 @@ export const gameSaves = pgTable("game_saves", {
   lastSaved: timestamp("last_saved").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  // Index for leaderboard queries (most important - rank by total candies)
+  index("IDX_game_saves_total_candies").on(table.totalCandies),
+  // Index for user lookup
+  index("IDX_game_saves_user_id").on(table.userId),
+  // Compound index for leaderboard with user info
+  index("IDX_game_saves_leaderboard").on(table.totalCandies, table.userId, table.updatedAt),
+]);
 
 // Buildings table
 export const buildings = pgTable("buildings", {
@@ -170,3 +177,18 @@ export type Upgrade = typeof upgrades.$inferSelect;
 export type InsertUpgrade = z.infer<typeof insertUpgradeSchema>;
 export type Achievement = typeof achievements.$inferSelect;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+
+// Leaderboard types
+export type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  totalCandies: string;
+  candiesPerSecond: string;
+  totalClicks: number;
+  playtimeSeconds: number;
+  updatedAt: Date | null;
+};

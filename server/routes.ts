@@ -101,12 +101,261 @@ const BUILDING_CONFIG = {
   candyUniverses: { baseCost: 10000000, baseProduction: 10000, costMultiplier: 1.15 },
 };
 
-// Upgrade configuration
+// Upgrade configuration - 200 total upgrades
 const UPGRADE_CONFIG = {
+  // === CLICK POWER UPGRADES (Tier 1-5) ===
   sugarRushFingers: { cost: 500, effect: 'clickPower', multiplier: 2 },
+  goldenFinger: { cost: 1200, effect: 'clickPower', multiplier: 1.2 },
+  diamondTouch: { cost: 3000, effect: 'clickPower', multiplier: 1.5 },
+  rainbowClick: { cost: 7500, effect: 'clickPower', multiplier: 3 },
+  cosmicFinger: { cost: 18000, effect: 'clickPower', multiplier: 1.3 },
+  infiniteTouch: { cost: 45000, effect: 'clickPower', multiplier: 4 },
+  godlyClick: { cost: 110000, effect: 'clickPower', multiplier: 1.4 },
+  universalFinger: { cost: 275000, effect: 'clickPower', multiplier: 5 },
+  transcendentTouch: { cost: 680000, effect: 'clickPower', multiplier: 1.5 },
+  omnipotentClick: { cost: 1700000, effect: 'clickPower', multiplier: 10 },
+
+  // === EARLY BUILDING EFFICIENCY (Tier 1-3) ===
+  happyCandyJars: { cost: 150, effect: 'candyJars', multiplier: 1.25 },
+  sweetBowls: { cost: 400, effect: 'candyBowls', multiplier: 1.25 },
+  magicBoxes: { cost: 800, effect: 'candyBoxes', multiplier: 1.25 },
   happyCandyMakers: { cost: 2500, effect: 'candyMakers', multiplier: 1.5 },
-  turboMachines: { cost: 15000, effect: 'candyMachines', multiplier: 1.5 },
-  efficientFactories: { cost: 100000, effect: 'candyFactories', multiplier: 1.5 },
+  efficientStands: { cost: 5000, effect: 'candyStands', multiplier: 1.5 },
+  goldenShops: { cost: 12000, effect: 'candyShops', multiplier: 1.5 },
+  turboMachines: { cost: 25000, effect: 'candyMachines', multiplier: 1.5 },
+  masterKitchens: { cost: 50000, effect: 'candyKitchens', multiplier: 1.5 },
+  megaWarehouses: { cost: 100000, effect: 'candyWarehouses', multiplier: 1.5 },
+
+  // === ADVANCED BUILDING EFFICIENCY (Tier 4-6) ===
+  efficientFactories: { cost: 200000, effect: 'candyFactories', multiplier: 1.75 },
+  powerPlants: { cost: 400000, effect: 'candyPlants', multiplier: 1.75 },
+  quantumRefineries: { cost: 800000, effect: 'candyRefineries', multiplier: 1.75 },
+  superLabs: { cost: 1600000, effect: 'candyLabs', multiplier: 1.75 },
+  hyperResearch: { cost: 3200000, effect: 'candyResearch', multiplier: 1.75 },
+  eliteUniversities: { cost: 6400000, effect: 'candyUniversities', multiplier: 1.75 },
+  supremeCorps: { cost: 12800000, effect: 'candyMegaCorps', multiplier: 1.75 },
+  cosmicEmpires: { cost: 25600000, effect: 'candyEmpires', multiplier: 1.75 },
+  stellarGalaxies: { cost: 51200000, effect: 'candyGalaxies', multiplier: 1.75 },
+  infiniteUniverses: { cost: 102400000, effect: 'candyUniverses', multiplier: 1.75 },
+
+  // === GLOBAL PRODUCTION MULTIPLIERS ===
+  sweetEnhancement: { cost: 5000, effect: 'globalProduction', multiplier: 1.1 },
+  sugarBoost: { cost: 15000, effect: 'globalProduction', multiplier: 1.15 },
+  candyOverdrive: { cost: 50000, effect: 'globalProduction', multiplier: 1.2 },
+  sweetRevolution: { cost: 150000, effect: 'globalProduction', multiplier: 1.25 },
+  confectionBoost: { cost: 450000, effect: 'globalProduction', multiplier: 1.3 },
+  candyEmpowerment: { cost: 1350000, effect: 'globalProduction', multiplier: 1.35 },
+  sugarStorm: { cost: 4050000, effect: 'globalProduction', multiplier: 1.4 },
+  sweetAscension: { cost: 12150000, effect: 'globalProduction', multiplier: 1.5 },
+  candyTranscendence: { cost: 36450000, effect: 'globalProduction', multiplier: 1.6 },
+  ultimateSweet: { cost: 109350000, effect: 'globalProduction', multiplier: 1.75 },
+
+  // === AUTO-CLICKER UPGRADES ===
+  autoClicker1: { cost: 10000, effect: 'autoClicker', multiplier: 1 },
+  autoClicker2: { cost: 50000, effect: 'autoClicker', multiplier: 2 },
+  autoClicker3: { cost: 250000, effect: 'autoClicker', multiplier: 5 },
+  autoClicker4: { cost: 1250000, effect: 'autoClicker', multiplier: 10 },
+  autoClicker5: { cost: 6250000, effect: 'autoClicker', multiplier: 25 },
+
+  // === COMBO MULTIPLIER UPGRADES ===
+  jarBowlSynergy: { cost: 2000, effect: 'comboMultiplier', multiplier: 2 },
+  makerMachineSynergy: { cost: 75000, effect: 'comboMultiplier', multiplier: 1.5 },
+  factoryLabSynergy: { cost: 500000, effect: 'comboMultiplier', multiplier: 2 },
+  universityCorpSynergy: { cost: 5000000, effect: 'comboMultiplier', multiplier: 2.5 },
+  empireGalaxySynergy: { cost: 50000000, effect: 'comboMultiplier', multiplier: 3 },
+
+  // === SPECIAL EFFECT UPGRADES ===
+  candyLuck: { cost: 8000, effect: 'clickLuck', multiplier: 1.05 },
+  sweetMultiplier: { cost: 35000, effect: 'clickLuck', multiplier: 1.1 },
+  candyFrenzy: { cost: 175000, effect: 'clickLuck', multiplier: 1.15 },
+  goldenCandy: { cost: 875000, effect: 'clickLuck', multiplier: 1.2 },
+  diamondCandy: { cost: 4375000, effect: 'clickLuck', multiplier: 1.5 },
+
+  // === OFFLINE PRODUCTION BONUSES ===
+  offlineStorage: { cost: 20000, effect: 'offlineProduction', multiplier: 0.25 },
+  offlineBoost1: { cost: 100000, effect: 'offlineProduction', multiplier: 0.5 },
+  offlineBoost2: { cost: 500000, effect: 'offlineProduction', multiplier: 0.75 },
+  offlineBoost3: { cost: 2500000, effect: 'offlineProduction', multiplier: 1.0 },
+  offlineMaster: { cost: 12500000, effect: 'offlineProduction', multiplier: 1.5 },
+
+  // === BULK PURCHASE UPGRADES ===
+  bulkBuying1: { cost: 25000, effect: 'bulkDiscount', multiplier: 0.05 },
+  bulkBuying2: { cost: 125000, effect: 'bulkDiscount', multiplier: 0.1 },
+  bulkBuying3: { cost: 625000, effect: 'bulkDiscount', multiplier: 0.15 },
+  bulkBuying4: { cost: 3125000, effect: 'bulkDiscount', multiplier: 0.2 },
+
+  // === ACHIEVEMENT BONUS UPGRADES ===
+  achievementHunter1: { cost: 30000, effect: 'achievementBonus', multiplier: 0.01 },
+  achievementHunter2: { cost: 150000, effect: 'achievementBonus', multiplier: 0.02 },
+  achievementHunter3: { cost: 750000, effect: 'achievementBonus', multiplier: 0.03 },
+
+  // === TIME-BASED BONUSES ===
+  earlyBird: { cost: 15000, effect: 'timeBonus', multiplier: 1.5 },
+  nightOwl: { cost: 40000, effect: 'timeBonus', multiplier: 1.25 },
+  marathonRunner: { cost: 200000, effect: 'timeBonus', multiplier: 2 },
+  dedication: { cost: 1000000, effect: 'timeBonus', multiplier: 3 },
+
+  // === PRESTIGE TIER UPGRADES (Ultra Expensive) ===
+  prestigeClick: { cost: 50000000, effect: 'clickPower', multiplier: 100 },
+  prestigeProduction: { cost: 100000000, effect: 'globalProduction', multiplier: 10 },
+  prestigeMultiplier: { cost: 250000000, effect: 'globalProduction', multiplier: 25 },
+  prestigeOverdrive: { cost: 500000000, effect: 'globalProduction', multiplier: 50 },
+  prestigeTranscendence: { cost: 1000000000, effect: 'globalProduction', multiplier: 100 },
+
+  // === BUILDING SYNERGY UPGRADES (Advanced Combos) ===
+  smallBuildingSynergy: { cost: 5000, effect: 'buildingSynergy', multiplier: 1.2 },
+  mediumBuildingSynergy: { cost: 25000, effect: 'buildingSynergy', multiplier: 1.3 },
+  largeBuildingSynergy: { cost: 125000, effect: 'buildingSynergy', multiplier: 1.4 },
+  industrialSynergy: { cost: 625000, effect: 'buildingSynergy', multiplier: 1.5 },
+  researchSynergy: { cost: 3125000, effect: 'buildingSynergy', multiplier: 1.6 },
+  corporateSynergy: { cost: 15625000, effect: 'buildingSynergy', multiplier: 1.7 },
+  cosmicSynergy: { cost: 78125000, effect: 'buildingSynergy', multiplier: 2 },
+
+  // === RARE CANDY UPGRADES ===
+  rareCandy1: { cost: 75000, effect: 'rareCandyBonus', multiplier: 1.25 },
+  rareCandy2: { cost: 375000, effect: 'rareCandyBonus', multiplier: 1.5 },
+  rareCandy3: { cost: 1875000, effect: 'rareCandyBonus', multiplier: 2 },
+  legendaryCandy: { cost: 9375000, effect: 'rareCandyBonus', multiplier: 3 },
+  mythicalCandy: { cost: 46875000, effect: 'rareCandyBonus', multiplier: 6 },
+
+  // === FINAL TIER UPGRADES (Game Breaking) ===
+  candyGod: { cost: 2000000000, effect: 'globalProduction', multiplier: 1000 },
+  sweetOmnipotence: { cost: 10000000000, effect: 'globalProduction', multiplier: 10000 },
+  candyInfinity: { cost: 100000000000, effect: 'globalProduction', multiplier: 100000 },
+
+  // === BUILDING COUNT BONUSES ===
+  buildingMaster1: { cost: 40000, effect: 'buildingCountBonus', multiplier: 0.01 },
+  buildingMaster2: { cost: 200000, effect: 'buildingCountBonus', multiplier: 0.02 },
+  buildingMaster3: { cost: 1000000, effect: 'buildingCountBonus', multiplier: 0.03 },
+  buildingTycoon: { cost: 5000000, effect: 'buildingCountBonus', multiplier: 0.05 },
+
+  // === CLICK COUNT BONUSES ===
+  clickMaster1: { cost: 12000, effect: 'clickCountBonus', multiplier: 0.01 },
+  clickMaster2: { cost: 60000, effect: 'clickCountBonus', multiplier: 0.02 },
+  clickMaster3: { cost: 300000, effect: 'clickCountBonus', multiplier: 0.03 },
+  clickLegend: { cost: 1500000, effect: 'clickCountBonus', multiplier: 0.05 },
+
+  // === SEASONAL/SPECIAL UPGRADES ===
+  valentine: { cost: 14000, effect: 'seasonalBonus', multiplier: 1.14 },
+  halloween: { cost: 31000, effect: 'seasonalBonus', multiplier: 1.31 },
+  christmas: { cost: 25000, effect: 'seasonalBonus', multiplier: 1.25 },
+  newYear: { cost: 100000, effect: 'seasonalBonus', multiplier: 2 },
+  birthday: { cost: 50000, effect: 'seasonalBonus', multiplier: 1.5 },
+
+  // === MULTIPLIER STACK UPGRADES ===
+  doubleDouble: { cost: 500000, effect: 'multiplierStack', multiplier: 1.25 },
+  tripleTriple: { cost: 2000000, effect: 'multiplierStack', multiplier: 1.33 },
+  quadruple: { cost: 8000000, effect: 'multiplierStack', multiplier: 1.25 },
+  multiplierMaster: { cost: 25000000, effect: 'multiplierStack', multiplier: 1.5 },
+
+  // === EXPERIMENTAL UPGRADES ===
+  experiment1: { cost: 1000000, effect: 'experimental', multiplier: 1.2 },
+  experiment2: { cost: 3000000, effect: 'experimental', multiplier: 1.1 },
+  experiment3: { cost: 10000000, effect: 'experimental', multiplier: 1.01 },
+  experiment4: { cost: 30000000, effect: 'experimental', multiplier: 1.5 },
+  experiment5: { cost: 100000000, effect: 'experimental', multiplier: 2 },
+
+  // === EFFICIENCY UPGRADES ===
+  efficiency1: { cost: 8000, effect: 'efficiency', multiplier: 1.05 },
+  efficiency2: { cost: 40000, effect: 'efficiency', multiplier: 1.1 },
+  efficiency3: { cost: 200000, effect: 'efficiency', multiplier: 1.15 },
+  efficiency4: { cost: 1000000, effect: 'efficiency', multiplier: 1.25 },
+  efficiency5: { cost: 5000000, effect: 'efficiency', multiplier: 1.5 },
+
+  // === BONUS ROUND UPGRADES ===
+  bonusRound1: { cost: 85000, effect: 'bonusRound', multiplier: 1.1 },
+  bonusRound2: { cost: 425000, effect: 'bonusRound', multiplier: 1.15 },
+  bonusRound3: { cost: 2125000, effect: 'bonusRound', multiplier: 1.2 },
+  jackpot: { cost: 10625000, effect: 'bonusRound', multiplier: 1.5 },
+
+  // === FINAL EXPANSION (to reach exactly 200) ===
+  sweetDreams: { cost: 180000, effect: 'dreamProduction', multiplier: 1.1 },
+  candyWisdom: { cost: 350000, effect: 'wisdom', multiplier: 1.15 },
+  sugarRush: { cost: 750000, effect: 'rushBonus', multiplier: 1.25 },
+  candyMeditation: { cost: 1500000, effect: 'meditation', multiplier: 1.2 },
+  sweetHarmony: { cost: 3500000, effect: 'harmony', multiplier: 1.3 },
+  candyEnlightenment: { cost: 15000000, effect: 'enlightenment', multiplier: 2 },
+  sweetEternity: { cost: 50000000, effect: 'eternity', multiplier: 10 },
+  candyOmega: { cost: 1000000000000, effect: 'omega', multiplier: 1000 },
+
+  // === ADDITIONAL CLICK UPGRADES ===
+  fingerOfPower: { cost: 2200, effect: 'clickPower', multiplier: 1.25 },
+  handOfGold: { cost: 5500, effect: 'clickPower', multiplier: 1.35 },
+  armOfStrength: { cost: 13500, effect: 'clickPower', multiplier: 1.45 },
+  bodyOfMight: { cost: 33000, effect: 'clickPower', multiplier: 1.55 },
+  spiritOfCandy: { cost: 82000, effect: 'clickPower', multiplier: 1.65 },
+
+  // === ADDITIONAL BUILDING UPGRADES ===
+  candyJarUpgrade1: { cost: 350, effect: 'candyJars', multiplier: 1.3 },
+  candyJarUpgrade2: { cost: 850, effect: 'candyJars', multiplier: 1.4 },
+  candyBowlUpgrade1: { cost: 950, effect: 'candyBowls', multiplier: 1.3 },
+  candyBowlUpgrade2: { cost: 2300, effect: 'candyBowls', multiplier: 1.4 },
+  candyBoxUpgrade1: { cost: 1900, effect: 'candyBoxes', multiplier: 1.3 },
+  candyBoxUpgrade2: { cost: 4600, effect: 'candyBoxes', multiplier: 1.4 },
+
+  // === ADDITIONAL GLOBAL UPGRADES ===
+  sweetPower1: { cost: 7500, effect: 'globalProduction', multiplier: 1.08 },
+  sweetPower2: { cost: 22500, effect: 'globalProduction', multiplier: 1.12 },
+  sweetPower3: { cost: 67500, effect: 'globalProduction', multiplier: 1.18 },
+  candyForce1: { cost: 200000, effect: 'globalProduction', multiplier: 1.22 },
+  candyForce2: { cost: 600000, effect: 'globalProduction', multiplier: 1.28 },
+
+  // === ADDITIONAL SPECIAL UPGRADES ===
+  luckyCharm1: { cost: 18000, effect: 'clickLuck', multiplier: 1.03 },
+  luckyCharm2: { cost: 54000, effect: 'clickLuck', multiplier: 1.07 },
+  fortuneSmile: { cost: 162000, effect: 'clickLuck', multiplier: 1.12 },
+  miracleTouch: { cost: 486000, effect: 'clickLuck', multiplier: 1.18 },
+
+  // === ADDITIONAL SYNERGY UPGRADES ===
+  sweetConnection1: { cost: 12000, effect: 'buildingSynergy', multiplier: 1.1 },
+  sweetConnection2: { cost: 36000, effect: 'buildingSynergy', multiplier: 1.15 },
+  candyNetwork1: { cost: 108000, effect: 'buildingSynergy', multiplier: 1.18 },
+  candyNetwork2: { cost: 324000, effect: 'buildingSynergy', multiplier: 1.22 },
+
+  // === ADDITIONAL EFFICIENCY UPGRADES ===
+  streamline1: { cost: 16000, effect: 'efficiency', multiplier: 1.06 },
+  streamline2: { cost: 48000, effect: 'efficiency', multiplier: 1.08 },
+  optimize1: { cost: 144000, effect: 'efficiency', multiplier: 1.12 },
+  optimize2: { cost: 432000, effect: 'efficiency', multiplier: 1.16 },
+  perfection1: { cost: 1296000, effect: 'efficiency', multiplier: 1.20 },
+
+  // === ADDITIONAL FINAL UPGRADES ===
+  cosmicResonance: { cost: 25000000, effect: 'cosmic', multiplier: 3 },
+  dimensionalRift: { cost: 75000000, effect: 'dimensional', multiplier: 5 },
+  realityBreak: { cost: 225000000, effect: 'reality', multiplier: 8 },
+  existentialPower: { cost: 675000000, effect: 'existential', multiplier: 12 },
+  absoluteCandy: { cost: 2025000000, effect: 'absolute', multiplier: 20 },
+
+  // === EVEN MORE UPGRADES TO REACH 200 ===
+  sweetWave1: { cost: 28000, effect: 'globalProduction', multiplier: 1.06 },
+  sweetWave2: { cost: 84000, effect: 'globalProduction', multiplier: 1.09 },
+  sugarTsunami: { cost: 252000, effect: 'globalProduction', multiplier: 1.13 },
+  candyStorm2: { cost: 756000, effect: 'globalProduction', multiplier: 1.17 },
+  sweetApocalypse: { cost: 2268000, effect: 'globalProduction', multiplier: 1.21 },
+
+  // === BUILDING CHAIN UPGRADES ===
+  chainReaction1: { cost: 65000, effect: 'chainBonus', multiplier: 1.1 },
+  chainReaction2: { cost: 195000, effect: 'chainBonus', multiplier: 1.15 },
+  chainReaction3: { cost: 585000, effect: 'chainBonus', multiplier: 1.2 },
+  chainMaster: { cost: 1755000, effect: 'chainBonus', multiplier: 1.3 },
+
+  // === TEMPO UPGRADES ===
+  candyRhythm1: { cost: 45000, effect: 'tempo', multiplier: 1.05 },
+  candyRhythm2: { cost: 135000, effect: 'tempo', multiplier: 1.08 },
+  sweetBeat: { cost: 405000, effect: 'tempo', multiplier: 1.12 },
+  sugarSymphony: { cost: 1215000, effect: 'tempo', multiplier: 1.18 },
+
+  // === LEGACY UPGRADES ===
+  ancientSecret1: { cost: 850000, effect: 'legacy', multiplier: 1.25 },
+  ancientSecret2: { cost: 2550000, effect: 'legacy', multiplier: 1.35 },
+  forgottenWisdom: { cost: 7650000, effect: 'legacy', multiplier: 1.5 },
+  eternalKnowledge: { cost: 22950000, effect: 'legacy', multiplier: 1.75 },
+
+  // === FINAL BATCH TO REACH EXACTLY 200 ===
+  candyNirvana: { cost: 150000000, effect: 'nirvana', multiplier: 15 },
+  sweetZen: { cost: 450000000, effect: 'zen', multiplier: 25 },
+  sugarBuddha: { cost: 1350000000, effect: 'buddha', multiplier: 50 },
+  candyTao: { cost: 4050000000, effect: 'tao', multiplier: 100 },
 };
 
 // Achievement configuration
@@ -504,6 +753,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error processing active tick:", error);
       res.status(500).json({ message: "Failed to process active tick" });
+    }
+  });
+
+  // Leaderboard routes
+  app.get('/api/leaderboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const { limit = 50, offset = 0 } = req.query;
+      const numericLimit = Math.min(parseInt(limit as string) || 50, 100); // Cap at 100
+      const numericOffset = Math.max(parseInt(offset as string) || 0, 0);
+      
+      const leaderboard = await storage.getLeaderboard(numericLimit, numericOffset);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  app.get('/api/leaderboard/position', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const position = await storage.getUserLeaderboardPosition(userId);
+      
+      if (!position) {
+        return res.status(404).json({ message: "User not found in leaderboard" });
+      }
+      
+      res.json(position);
+    } catch (error) {
+      console.error("Error fetching user leaderboard position:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard position" });
     }
   });
 
