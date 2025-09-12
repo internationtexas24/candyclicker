@@ -8,6 +8,7 @@ import {
   integer,
   decimal,
   boolean,
+  unique,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -58,7 +59,10 @@ export const buildings = pgTable("buildings", {
   level: integer("level").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => ({
+  // Unique constraint for game_save_id + type combination
+  gameTypeUnique: unique("game_type_unique").on(table.gameSaveId, table.type),
+}));
 
 // Upgrades table
 export const upgrades = pgTable("upgrades", {
