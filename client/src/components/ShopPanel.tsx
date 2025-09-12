@@ -24,6 +24,33 @@ interface ShopPanelProps {
 }
 
 const BUILDING_CONFIG = {
+  // Early Game (Super Cheap - Progression Starters)
+  candyJars: {
+    name: 'Candy Jars',
+    description: 'Simple glass jars that slowly collect candies',
+    baseCost: 15,
+    baseProduction: 0.1,
+    icon: '🫙',
+    emoji: '🫙'
+  },
+  candyBowls: {
+    name: 'Candy Bowls',
+    description: 'Small bowls that gather sweet treats',
+    baseCost: 50,
+    baseProduction: 0.2,
+    icon: '🥣',
+    emoji: '🥣'
+  },
+  candyBoxes: {
+    name: 'Candy Boxes',
+    description: 'Organized storage for candy collection',
+    baseCost: 100,
+    baseProduction: 0.3,
+    icon: '📦',
+    emoji: '📦'
+  },
+  
+  // Original Buildings (Early-Mid Game)
   candyMakers: { 
     name: 'Candy Makers', 
     description: 'Each one makes 0.5 candies per second',
@@ -32,6 +59,24 @@ const BUILDING_CONFIG = {
     icon: '👵',
     emoji: '👵'
   },
+  candyStands: {
+    name: 'Candy Stands',
+    description: 'Street vendors selling fresh candy',
+    baseCost: 300,
+    baseProduction: 1,
+    icon: '🏪',
+    emoji: '🏪'
+  },
+  candyShops: {
+    name: 'Candy Shops',
+    description: 'Specialized candy retail stores',
+    baseCost: 600,
+    baseProduction: 2,
+    icon: '🛍️',
+    emoji: '🛍️'
+  },
+  
+  // Mid Game Buildings
   candyMachines: { 
     name: 'Candy Machines', 
     description: 'Automated candy production: 4 candies per second',
@@ -40,6 +85,24 @@ const BUILDING_CONFIG = {
     icon: '⚙️',
     emoji: '🏭'
   },
+  candyKitchens: {
+    name: 'Candy Kitchens',
+    description: 'Professional candy cooking facilities',
+    baseCost: 2500,
+    baseProduction: 8,
+    icon: '🍳',
+    emoji: '🍳'
+  },
+  candyWarehouses: {
+    name: 'Candy Warehouses',
+    description: 'Large storage and distribution centers',
+    baseCost: 4500,
+    baseProduction: 15,
+    icon: '🏬',
+    emoji: '🏬'
+  },
+  
+  // Original Late-Mid Game
   candyFactories: { 
     name: 'Candy Factories', 
     description: 'Mass production facility: 20 candies per second',
@@ -48,6 +111,24 @@ const BUILDING_CONFIG = {
     icon: '🏭',
     emoji: '🏭'
   },
+  candyPlants: {
+    name: 'Candy Plants',
+    description: 'Industrial candy manufacturing plants',
+    baseCost: 15000,
+    baseProduction: 35,
+    icon: '🏭',
+    emoji: '🏭'
+  },
+  candyRefineries: {
+    name: 'Candy Refineries',
+    description: 'High-tech sugar refinement facilities',
+    baseCost: 25000,
+    baseProduction: 60,
+    icon: '🔬',
+    emoji: '🔬'
+  },
+  
+  // Original High-End
   candyLabs: { 
     name: 'Candy Labs', 
     description: 'Advanced candy research: 100 candies per second',
@@ -55,6 +136,58 @@ const BUILDING_CONFIG = {
     baseProduction: 100,
     icon: '🔬',
     emoji: '🔬'
+  },
+  
+  // Ultra High-End (Late Game)
+  candyResearch: {
+    name: 'Candy Research Centers',
+    description: 'Cutting-edge candy innovation hubs',
+    baseCost: 100000,
+    baseProduction: 175,
+    icon: '🧪',
+    emoji: '🧪'
+  },
+  candyUniversities: {
+    name: 'Candy Universities',
+    description: 'Educational institutions for candy science',
+    baseCost: 200000,
+    baseProduction: 300,
+    icon: '🏛️',
+    emoji: '🏛️'
+  },
+  candyMegaCorps: {
+    name: 'Candy MegaCorps',
+    description: 'Global candy conglomerate headquarters',
+    baseCost: 500000,
+    baseProduction: 500,
+    icon: '🏢',
+    emoji: '🏢'
+  },
+  
+  // End Game (Ultra Expensive)
+  candyEmpires: {
+    name: 'Candy Empires',
+    description: 'Vast candy empires spanning continents',
+    baseCost: 1000000,
+    baseProduction: 1000,
+    icon: '🌍',
+    emoji: '🌍'
+  },
+  candyGalaxies: {
+    name: 'Candy Galaxies',
+    description: 'Intergalactic candy production networks',
+    baseCost: 5000000,
+    baseProduction: 2500,
+    icon: '🌌',
+    emoji: '🌌'
+  },
+  candyUniverses: {
+    name: 'Candy Universes',
+    description: 'Infinite candy production across all realities',
+    baseCost: 10000000,
+    baseProduction: 10000,
+    icon: '✨',
+    emoji: '✨'
   },
 };
 

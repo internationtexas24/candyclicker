@@ -67,10 +67,38 @@ function checkRateLimit(userId: string, clickCount: number): { allowed: boolean;
 
 // Building configuration
 const BUILDING_CONFIG = {
+  // Early Game (Super Cheap - Progression Starters)
+  candyJars: { baseCost: 15, baseProduction: 0.1, costMultiplier: 1.15 },
+  candyBowls: { baseCost: 50, baseProduction: 0.2, costMultiplier: 1.15 },
+  candyBoxes: { baseCost: 100, baseProduction: 0.3, costMultiplier: 1.15 },
+  
+  // Original Buildings (Early-Mid Game)
   candyMakers: { baseCost: 150, baseProduction: 0.5, costMultiplier: 1.15 },
+  candyStands: { baseCost: 300, baseProduction: 1, costMultiplier: 1.15 },
+  candyShops: { baseCost: 600, baseProduction: 2, costMultiplier: 1.15 },
+  
+  // Mid Game Buildings
   candyMachines: { baseCost: 1200, baseProduction: 4, costMultiplier: 1.15 },
+  candyKitchens: { baseCost: 2500, baseProduction: 8, costMultiplier: 1.15 },
+  candyWarehouses: { baseCost: 4500, baseProduction: 15, costMultiplier: 1.15 },
+  
+  // Original Late-Mid Game
   candyFactories: { baseCost: 8500, baseProduction: 20, costMultiplier: 1.15 },
+  candyPlants: { baseCost: 15000, baseProduction: 35, costMultiplier: 1.15 },
+  candyRefineries: { baseCost: 25000, baseProduction: 60, costMultiplier: 1.15 },
+  
+  // Original High-End
   candyLabs: { baseCost: 50000, baseProduction: 100, costMultiplier: 1.15 },
+  
+  // Ultra High-End (Late Game)
+  candyResearch: { baseCost: 100000, baseProduction: 175, costMultiplier: 1.15 },
+  candyUniversities: { baseCost: 200000, baseProduction: 300, costMultiplier: 1.15 },
+  candyMegaCorps: { baseCost: 500000, baseProduction: 500, costMultiplier: 1.15 },
+  
+  // End Game (Ultra Expensive)
+  candyEmpires: { baseCost: 1000000, baseProduction: 1000, costMultiplier: 1.15 },
+  candyGalaxies: { baseCost: 5000000, baseProduction: 2500, costMultiplier: 1.15 },
+  candyUniverses: { baseCost: 10000000, baseProduction: 10000, costMultiplier: 1.15 },
 };
 
 // Upgrade configuration
