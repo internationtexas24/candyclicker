@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { insertGameSaveSchema, insertBuildingSchema, insertUpgradeSchema, insertAchievementSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
@@ -107,7 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Game save routes
   app.get('/api/game/save', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       let gameSave = await storage.getGameSave(userId);
       
       if (!gameSave) {
@@ -137,7 +137,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/game/click', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { clicks } = req.body;
       
       if (typeof clicks !== 'number' || clicks <= 0) {
@@ -201,7 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/game/building/purchase', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { buildingType } = req.body;
       
       if (!BUILDING_CONFIG[buildingType as keyof typeof BUILDING_CONFIG]) {
@@ -254,7 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/game/upgrade/purchase', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { upgradeType } = req.body;
       
       if (!UPGRADE_CONFIG[upgradeType as keyof typeof UPGRADE_CONFIG]) {
@@ -307,7 +307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/game/passive-income', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { secondsElapsed } = req.body;
       
       if (typeof secondsElapsed !== 'number' || secondsElapsed <= 0) {
@@ -352,7 +352,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/game/active-tick', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { candiesAccrued } = req.body;
       
       if (typeof candiesAccrued !== 'number' || candiesAccrued < 0) {
