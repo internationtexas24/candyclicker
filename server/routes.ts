@@ -23,7 +23,7 @@ setInterval(() => {
     // Remove clicks older than the window
     data.clicks = data.clicks.filter(click => now - click.timestamp < RATE_LIMIT_WINDOW_MS);
     data.lastCleanup = now;
-    
+
     // Remove users with no recent activity (older than 5 minutes)
     if (data.clicks.length === 0 && now - data.lastCleanup > 300000) {
       userClickTracker.delete(userId);
@@ -33,31 +33,31 @@ setInterval(() => {
 
 function checkRateLimit(userId: string, clickCount: number): { allowed: boolean; remainingClicks: number; resetTime: number } {
   const now = Date.now();
-  
+
   if (!userClickTracker.has(userId)) {
     userClickTracker.set(userId, { clicks: [], lastCleanup: now });
   }
-  
+
   const userData = userClickTracker.get(userId)!;
-  
+
   // Remove clicks outside the current window
   userData.clicks = userData.clicks.filter(click => now - click.timestamp < RATE_LIMIT_WINDOW_MS);
-  
+
   // Calculate current click count in the window
   const currentClicks = userData.clicks.reduce((sum, click) => sum + click.count, 0);
-  
+
   // Check if adding new clicks would exceed the limit
   if (currentClicks + clickCount > MAX_CLICKS_PER_WINDOW) {
     const remainingClicks = Math.max(0, MAX_CLICKS_PER_WINDOW - currentClicks);
     const oldestClick = userData.clicks[0];
     const resetTime = oldestClick ? oldestClick.timestamp + RATE_LIMIT_WINDOW_MS : now + RATE_LIMIT_WINDOW_MS;
-    
+
     return { allowed: false, remainingClicks, resetTime };
   }
-  
+
   // Add the new clicks to the tracker
   userData.clicks.push({ timestamp: now, count: clickCount });
-  
+
   return { 
     allowed: true, 
     remainingClicks: MAX_CLICKS_PER_WINDOW - (currentClicks + clickCount),
@@ -71,30 +71,30 @@ const BUILDING_CONFIG = {
   candyJars: { baseCost: 15, baseProduction: 0.1, costMultiplier: 1.15 },
   candyBowls: { baseCost: 50, baseProduction: 0.2, costMultiplier: 1.15 },
   candyBoxes: { baseCost: 100, baseProduction: 0.3, costMultiplier: 1.15 },
-  
+
   // Original Buildings (Early-Mid Game)
   candyMakers: { baseCost: 150, baseProduction: 0.5, costMultiplier: 1.15 },
   candyStands: { baseCost: 300, baseProduction: 1, costMultiplier: 1.15 },
   candyShops: { baseCost: 600, baseProduction: 2, costMultiplier: 1.15 },
-  
+
   // Mid Game Buildings
   candyMachines: { baseCost: 1200, baseProduction: 4, costMultiplier: 1.15 },
   candyKitchens: { baseCost: 2500, baseProduction: 8, costMultiplier: 1.15 },
   candyWarehouses: { baseCost: 4500, baseProduction: 15, costMultiplier: 1.15 },
-  
+
   // Original Late-Mid Game
   candyFactories: { baseCost: 8500, baseProduction: 20, costMultiplier: 1.15 },
   candyPlants: { baseCost: 15000, baseProduction: 35, costMultiplier: 1.15 },
   candyRefineries: { baseCost: 25000, baseProduction: 60, costMultiplier: 1.15 },
-  
+
   // Original High-End
   candyLabs: { baseCost: 50000, baseProduction: 100, costMultiplier: 1.15 },
-  
+
   // Ultra High-End (Late Game)
   candyResearch: { baseCost: 100000, baseProduction: 175, costMultiplier: 1.15 },
   candyUniversities: { baseCost: 200000, baseProduction: 300, costMultiplier: 1.15 },
   candyMegaCorps: { baseCost: 500000, baseProduction: 500, costMultiplier: 1.15 },
-  
+
   // End Game (Ultra Expensive)
   candyEmpires: { baseCost: 1000000, baseProduction: 1000, costMultiplier: 1.15 },
   candyGalaxies: { baseCost: 5000000, baseProduction: 2500, costMultiplier: 1.15 },
@@ -373,12 +373,12 @@ function calculateBuildingCost(baseCost: number, count: number, multiplier: numb
 
 function calculateCandiesPerSecond(buildings: any[], upgrades: any[]): number {
   let cps = 0;
-  
+
   for (const building of buildings) {
     const config = BUILDING_CONFIG[building.type as keyof typeof BUILDING_CONFIG];
     if (config) {
       let production = config.baseProduction * building.count;
-      
+
       // Apply upgrade multipliers
       const relevantUpgrade = upgrades.find(u => u.type === `efficient${building.type.charAt(0).toUpperCase() + building.type.slice(1)}` && u.purchased);
       if (relevantUpgrade) {
@@ -387,20 +387,20 @@ function calculateCandiesPerSecond(buildings: any[], upgrades: any[]): number {
           production *= upgradeConfig.multiplier;
         }
       }
-      
+
       cps += production;
     }
   }
-  
+
   return Math.round(cps * 100) / 100;
 }
 
 function checkAchievements(gameSave: any, buildings: any[], totalClicks: number, totalCandies: number): string[] {
   const newAchievements: string[] = [];
-  
+
   for (const [achievementType, config] of Object.entries(ACHIEVEMENT_CONFIG)) {
     const { requirement } = config;
-    
+
     switch (requirement.type) {
       case 'totalCandies':
         if (totalCandies >= requirement.value) {
@@ -421,7 +421,7 @@ function checkAchievements(gameSave: any, buildings: any[], totalClicks: number,
         break;
     }
   }
-  
+
   return newAchievements;
 }
 
@@ -450,20 +450,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       let gameSave = await storage.getGameSave(userId);
-      
+
       if (!gameSave) {
         // Create new game save
         gameSave = await storage.createGameSave({ userId });
       }
-      
+
       const [buildings, upgrades, achievements] = await Promise.all([
         storage.getBuildings(gameSave.id),
         storage.getUpgrades(gameSave.id),
         storage.getAchievements(gameSave.id),
       ]);
-      
+
       const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
-      
+
       res.json({
         gameSave: { ...gameSave, candiesPerSecond },
         buildings,
@@ -480,16 +480,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const { clicks } = req.body;
-      
+
       if (typeof clicks !== 'number' || clicks <= 0) {
         return res.status(400).json({ message: "Invalid click count" });
       }
-      
+
       // Basic validation: Maximum 500 clicks per batch to prevent abuse
       if (clicks > 500) {
         return res.status(400).json({ message: "Too many clicks in batch" });
       }
-      
+
       // Sliding window rate limiting: Maximum 500 clicks per second per user
       const rateLimitResult = checkRateLimit(userId, clicks);
       if (!rateLimitResult.allowed) {
@@ -500,35 +500,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
           retryAfter: Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000)
         });
       }
-      
+
       const gameSave = await storage.getGameSave(userId);
       if (!gameSave) {
         return res.status(404).json({ message: "Game save not found" });
       }
-      
+
       const [buildings, upgrades, achievements] = await Promise.all([
         storage.getBuildings(gameSave.id),
         storage.getUpgrades(gameSave.id),
         storage.getAchievements(gameSave.id),
       ]);
-      
+
       // Calculate click power
       let clickPower = parseInt(gameSave.clickPower.toString());
       const fingerUpgrade = upgrades.find(u => u.type === 'sugarRushFingers' && u.purchased);
       if (fingerUpgrade) {
         clickPower *= UPGRADE_CONFIG.sugarRushFingers.multiplier;
       }
-      
+
       const candiesGained = clicks * clickPower;
       const newTotalClicks = gameSave.totalClicks + clicks;
       const newCandies = parseInt(gameSave.candies.toString()) + candiesGained;
       const newTotalCandies = parseInt(gameSave.totalCandies.toString()) + candiesGained;
-      
+
       // Check for achievements
       const existingAchievementTypes = achievements.map(a => a.type);
       const newAchievements = checkAchievements(gameSave, buildings, newTotalClicks, newTotalCandies)
         .filter(type => !existingAchievementTypes.includes(type));
-      
+
       // Unlock new achievements
       for (const achievementType of newAchievements) {
         await storage.unlockAchievement({
@@ -536,15 +536,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           type: achievementType,
         });
       }
-      
+
       const updatedGameSave = await storage.updateGameSave(userId, {
         candies: newCandies.toString(),
         totalCandies: newTotalCandies.toString(),
         totalClicks: newTotalClicks,
       });
-      
+
       const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
-      
+
       res.json({
         candiesGained,
         gameSave: { ...updatedGameSave, candiesPerSecond },
@@ -560,28 +560,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const { buildingType } = req.body;
-      
+
       if (!BUILDING_CONFIG[buildingType as keyof typeof BUILDING_CONFIG]) {
         return res.status(400).json({ message: "Invalid building type" });
       }
-      
+
       const gameSave = await storage.getGameSave(userId);
       if (!gameSave) {
         return res.status(404).json({ message: "Game save not found" });
       }
-      
+
       const buildings = await storage.getBuildings(gameSave.id);
       const existingBuilding = buildings.find(b => b.type === buildingType);
       const currentCount = existingBuilding?.count || 0;
-      
+
       const config = BUILDING_CONFIG[buildingType as keyof typeof BUILDING_CONFIG];
       const cost = calculateBuildingCost(config.baseCost, currentCount, config.costMultiplier);
       const currentCandies = parseInt(gameSave.candies.toString());
-      
+
       if (currentCandies < cost) {
         return res.status(400).json({ message: "Not enough candies" });
       }
-      
+
       // Purchase building
       await storage.upsertBuilding({
         gameSaveId: gameSave.id,
@@ -589,15 +589,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         count: currentCount + 1,
         level: 1,
       });
-      
+
       const updatedGameSave = await storage.updateGameSave(userId, {
         candies: (currentCandies - cost).toString(),
       });
-      
+
       const updatedBuildings = await storage.getBuildings(gameSave.id);
       const upgrades = await storage.getUpgrades(gameSave.id);
       const candiesPerSecond = calculateCandiesPerSecond(updatedBuildings, upgrades);
-      
+
       res.json({
         cost,
         gameSave: { ...updatedGameSave, candiesPerSecond },
@@ -613,44 +613,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const { upgradeType } = req.body;
-      
+
       if (!UPGRADE_CONFIG[upgradeType as keyof typeof UPGRADE_CONFIG]) {
         return res.status(400).json({ message: "Invalid upgrade type" });
       }
-      
+
       const gameSave = await storage.getGameSave(userId);
       if (!gameSave) {
         return res.status(404).json({ message: "Game save not found" });
       }
-      
+
       const upgrades = await storage.getUpgrades(gameSave.id);
       const existingUpgrade = upgrades.find(u => u.type === upgradeType);
-      
+
       if (existingUpgrade?.purchased) {
         return res.status(400).json({ message: "Upgrade already purchased" });
       }
-      
+
       const config = UPGRADE_CONFIG[upgradeType as keyof typeof UPGRADE_CONFIG];
       const currentCandies = parseInt(gameSave.candies.toString());
-      
+
       if (currentCandies < config.cost) {
         return res.status(400).json({ message: "Not enough candies" });
       }
-      
+
       // Purchase upgrade
       await storage.purchaseUpgrade({
         gameSaveId: gameSave.id,
         type: upgradeType,
       });
-      
+
       const updatedGameSave = await storage.updateGameSave(userId, {
         candies: (currentCandies - config.cost).toString(),
       });
-      
+
       const updatedUpgrades = await storage.getUpgrades(gameSave.id);
       const buildings = await storage.getBuildings(gameSave.id);
       const candiesPerSecond = calculateCandiesPerSecond(buildings, updatedUpgrades);
-      
+
       res.json({
         cost: config.cost,
         gameSave: { ...updatedGameSave, candiesPerSecond },
@@ -666,34 +666,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const { secondsElapsed } = req.body;
-      
+
       if (typeof secondsElapsed !== 'number' || secondsElapsed <= 0) {
         return res.status(400).json({ message: "Invalid seconds elapsed" });
       }
-      
+
       const gameSave = await storage.getGameSave(userId);
       if (!gameSave) {
         return res.status(404).json({ message: "Game save not found" });
       }
-      
+
       const [buildings, upgrades] = await Promise.all([
         storage.getBuildings(gameSave.id),
         storage.getUpgrades(gameSave.id),
       ]);
-      
+
       const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
       const passiveIncome = Math.floor(candiesPerSecond * secondsElapsed);
-      
+
       if (passiveIncome > 0) {
         const currentCandies = parseInt(gameSave.candies.toString());
         const currentTotalCandies = parseInt(gameSave.totalCandies.toString());
-        
+
         const updatedGameSave = await storage.updateGameSave(userId, {
           candies: (currentCandies + passiveIncome).toString(),
           totalCandies: (currentTotalCandies + passiveIncome).toString(),
           playtimeSeconds: gameSave.playtimeSeconds + secondsElapsed,
         });
-        
+
         res.json({
           passiveIncome,
           gameSave: { ...updatedGameSave, candiesPerSecond },
@@ -711,43 +711,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const { candiesAccrued } = req.body;
-      
+
       if (typeof candiesAccrued !== 'number' || candiesAccrued < 0) {
         return res.status(400).json({ message: "Invalid candies accrued" });
       }
-      
+
       const gameSave = await storage.getGameSave(userId);
       if (!gameSave) {
         return res.status(404).json({ message: "Game save not found" });
       }
-      
-      if (candiesAccrued > 0) {
+
+      const [buildings, upgrades] = await Promise.all([
+        storage.getBuildings(gameSave.id),
+        storage.getUpgrades(gameSave.id),
+      ]);
+
+      const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+      let totalCandiesAccrued = Math.floor(candiesAccrued);
+
+      // Add auto-clicker income (1 second tick)
+      const purchasedUpgrades = upgrades.filter(u => u.purchased);
+      let autoClickerRate = 0;
+      let autoClickPower = parseInt(gameSave.clickPower.toString());
+
+      // Calculate auto-clicker rate and power
+      for (const upgrade of purchasedUpgrades) {
+        const upgradeConfig = UPGRADE_CONFIG[upgrade.type as keyof typeof UPGRADE_CONFIG];
+        if (upgradeConfig) {
+          if (upgradeConfig.effect === 'autoClicker') {
+            autoClickerRate += upgradeConfig.multiplier;
+          } else if (upgradeConfig.effect === 'clickPower') {
+            autoClickPower = Math.floor(autoClickPower * upgradeConfig.multiplier);
+          }
+        }
+      }
+
+      // Add auto-clicker income for this tick (1 second)
+      if (autoClickerRate > 0) {
+        const autoClickIncome = Math.floor(autoClickerRate * autoClickPower);
+        totalCandiesAccrued += autoClickIncome;
+      }
+
+      if (totalCandiesAccrued > 0) {
         const currentCandies = parseInt(gameSave.candies.toString());
         const currentTotalCandies = parseInt(gameSave.totalCandies.toString());
-        
+
         const updatedGameSave = await storage.updateGameSave(userId, {
-          candies: (currentCandies + Math.floor(candiesAccrued)).toString(),
-          totalCandies: (currentTotalCandies + Math.floor(candiesAccrued)).toString(),
+          candies: (currentCandies + totalCandiesAccrued).toString(),
+          totalCandies: (currentTotalCandies + totalCandiesAccrued).toString(),
         });
-        
-        const [buildings, upgrades] = await Promise.all([
-          storage.getBuildings(gameSave.id),
-          storage.getUpgrades(gameSave.id),
-        ]);
-        
-        const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
-        
+
         res.json({
-          candiesAccrued: Math.floor(candiesAccrued),
+          candiesAccrued: totalCandiesAccrued,
           gameSave: { ...updatedGameSave, candiesPerSecond },
         });
       } else {
-        const [buildings, upgrades] = await Promise.all([
-          storage.getBuildings(gameSave.id),
-          storage.getUpgrades(gameSave.id),
-        ]);
-        
-        const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
         res.json({ candiesAccrued: 0, gameSave: { ...gameSave, candiesPerSecond } });
       }
     } catch (error) {
@@ -762,7 +780,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { limit = 50, offset = 0 } = req.query;
       const numericLimit = Math.min(parseInt(limit as string) || 50, 100); // Cap at 100
       const numericOffset = Math.max(parseInt(offset as string) || 0, 0);
-      
+
       const leaderboard = await storage.getLeaderboard(numericLimit, numericOffset);
       res.json(leaderboard);
     } catch (error) {
@@ -775,11 +793,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const position = await storage.getUserLeaderboardPosition(userId);
-      
+
       if (!position) {
         return res.status(404).json({ message: "User not found in leaderboard" });
       }
-      
+
       res.json(position);
     } catch (error) {
       console.error("Error fetching user leaderboard position:", error);
