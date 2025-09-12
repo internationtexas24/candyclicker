@@ -512,11 +512,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         storage.getAchievements(gameSave.id),
       ]);
 
-      // Calculate click power
+      // Calculate click power with all purchased upgrades
       let clickPower = parseInt(gameSave.clickPower.toString());
-      const fingerUpgrade = upgrades.find(u => u.type === 'sugarRushFingers' && u.purchased);
-      if (fingerUpgrade) {
-        clickPower *= UPGRADE_CONFIG.sugarRushFingers.multiplier;
+      
+      // Apply all click power upgrades
+      const purchasedUpgrades = upgrades.filter(u => u.purchased);
+      for (const upgrade of purchasedUpgrades) {
+        const upgradeConfig = UPGRADE_CONFIG[upgrade.type as keyof typeof UPGRADE_CONFIG];
+        if (upgradeConfig && upgradeConfig.effect === 'clickPower') {
+          clickPower = Math.floor(clickPower * upgradeConfig.multiplier);
+        }
       }
 
       const candiesGained = clicks * clickPower;

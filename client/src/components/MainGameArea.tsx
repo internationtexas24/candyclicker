@@ -44,10 +44,36 @@ export default function MainGameArea({
   // Calculate actual click power including upgrades
   const getClickPower = () => {
     let power = parseInt(gameState.gameSave.clickPower.toString());
-    const sugarRushUpgrade = gameState.upgrades.find(u => u.type === 'sugarRushFingers' && u.purchased);
-    if (sugarRushUpgrade) {
-      power *= 2; // Sugar rush doubles click power
+    
+    // Apply all click power upgrades
+    const purchasedUpgrades = gameState.upgrades.filter(u => u.purchased);
+    for (const upgrade of purchasedUpgrades) {
+      // Define upgrade effects to match server
+      const upgradeEffects: Record<string, { effect: string; multiplier: number }> = {
+        sugarRushFingers: { effect: 'clickPower', multiplier: 2 },
+        goldenFinger: { effect: 'clickPower', multiplier: 1.2 },
+        diamondTouch: { effect: 'clickPower', multiplier: 1.5 },
+        rainbowClick: { effect: 'clickPower', multiplier: 3 },
+        cosmicFinger: { effect: 'clickPower', multiplier: 1.3 },
+        infiniteTouch: { effect: 'clickPower', multiplier: 4 },
+        godlyClick: { effect: 'clickPower', multiplier: 1.4 },
+        universalFinger: { effect: 'clickPower', multiplier: 5 },
+        transcendentTouch: { effect: 'clickPower', multiplier: 1.5 },
+        omnipotentClick: { effect: 'clickPower', multiplier: 10 },
+        fingerOfPower: { effect: 'clickPower', multiplier: 1.25 },
+        handOfGold: { effect: 'clickPower', multiplier: 1.35 },
+        armOfStrength: { effect: 'clickPower', multiplier: 1.45 },
+        bodyOfMight: { effect: 'clickPower', multiplier: 1.55 },
+        spiritOfCandy: { effect: 'clickPower', multiplier: 1.65 },
+        prestigeClick: { effect: 'clickPower', multiplier: 100 },
+      };
+      
+      const upgradeConfig = upgradeEffects[upgrade.type];
+      if (upgradeConfig && upgradeConfig.effect === 'clickPower') {
+        power = Math.floor(power * upgradeConfig.multiplier);
+      }
     }
+    
     return power;
   };
 
