@@ -468,7 +468,9 @@ export default function ShopPanel({
                 Upgrades
               </h3>
               
-              {Object.entries(UPGRADE_CONFIG).map(([type, config]) => {
+              {Object.entries(UPGRADE_CONFIG)
+                .sort(([, a], [, b]) => a.cost - b.cost) // Sort by cost (cheapest first)
+                .map(([type, config]) => {
                 const isPurchased = isUpgradePurchased(type);
                 const canAfford = currentCandies >= config.cost && !isPurchased;
 
