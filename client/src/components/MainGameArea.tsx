@@ -38,6 +38,7 @@ export default function MainGameArea({
   className 
 }: MainGameAreaProps) {
   const [clickEffects, setClickEffects] = useState<ClickEffect[]>([]);
+  const MAX_CLICK_EFFECTS = 8; // Limit concurrent animations
   const [clickAnimation, setClickAnimation] = useState(false);
 
   // Calculate actual click power including upgrades
@@ -72,14 +73,13 @@ export default function MainGameArea({
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     
-    // Create click effect
+    // Create click effect (limit concurrent animations)
     const effectId = Date.now() + Math.random();
-    setClickEffects(prev => [...prev, {
-      id: effectId,
-      x,
-      y,
-      value: getClickPower()
-    }]);
+    setClickEffects(prev => {
+      const newEffects = [...prev, { id: effectId, x, y, value: getClickPower() }];
+      // Keep only the most recent effects to prevent visual chaos
+      return newEffects.slice(-MAX_CLICK_EFFECTS);
+    });
 
     // Trigger click animation
     setClickAnimation(true);
@@ -117,11 +117,12 @@ export default function MainGameArea({
           {clickEffects.map(effect => (
             <div
               key={effect.id}
-              className="absolute pointer-events-none text-2xl font-bold text-primary animate-ping z-10"
+              className="absolute pointer-events-none text-2xl font-bold text-primary z-10 animate-float opacity-100 transition-all duration-1000 ease-out"
               style={{
                 left: effect.x,
                 top: effect.y,
                 transform: 'translate(-50%, -50%)',
+                animation: 'float 1s ease-out forwards, fadeOut 1s ease-out forwards',
               }}
             >
               +{effect.value}

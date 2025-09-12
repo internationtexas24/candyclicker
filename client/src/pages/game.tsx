@@ -218,6 +218,16 @@ export default function Game() {
   const clickCandy = useMutation({
     mutationFn: async (clicks: number = 1) => {
       const response = await apiRequest('POST', '/api/game/click', { clicks });
+      
+      // Handle 429 rate limit errors
+      if (response.status === 429) {
+        const errorData = await response.json();
+        const error: any = new Error(errorData.message || 'Rate limit exceeded');
+        error.status = 429;
+        error.data = errorData;
+        throw error;
+      }
+      
       return response.json();
     },
     onSuccess: (data) => {
@@ -237,7 +247,7 @@ export default function Game() {
         setNewAchievements(prev => [...prev, ...data.newAchievements]);
       }
     },
-    onError: (error) => {
+    onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -247,12 +257,45 @@ export default function Game() {
         setTimeout(() => {
           window.location.href = "/api/login";
         }, 500);
+      } else if (error.status === 429) {
+        // Handle rate limiting with graceful retry
+        const { remainingClicks, retryAfter } = error.data || {};
+        
+        toast({
+          title: "Rate Limited",
+          description: `Slow down! You can click ${remainingClicks || 0} more times. Try again in ${retryAfter || 1} second(s).`,
+          variant: "destructive",
+        });
+        
+        // Auto-retry after the specified delay with reduced click count
+        if (retryAfter && retryAfter > 0 && remainingClicks > 0) {
+          setTimeout(() => {
+            // Retry with available remaining clicks
+            const retryClicks = Math.min(pendingClicks, remainingClicks);
+            if (retryClicks > 0) {
+              setPendingClicks(prev => Math.max(0, prev - retryClicks));
+              clickCandy.mutate(retryClicks);
+            }
+            
+            // Reconcile with server state after rate limit
+            queryClient.invalidateQueries({ queryKey: ['/api/game/save'] });
+          }, retryAfter * 1000);
+        } else {
+          // Clear pending clicks if no retry possible
+          setPendingClicks(0);
+          // Reconcile with server state immediately
+          queryClient.invalidateQueries({ queryKey: ['/api/game/save'] });
+        }
       } else {
         toast({
           title: "Error",
           description: "Failed to process click",
           variant: "destructive",
         });
+        
+        // Clear pending clicks on other errors and reconcile
+        setPendingClicks(0);
+        queryClient.invalidateQueries({ queryKey: ['/api/game/save'] });
       }
     },
   });

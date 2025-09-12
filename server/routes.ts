@@ -5,6 +5,66 @@ import { setupAuth, isAuthenticated } from "./auth";
 import { insertGameSaveSchema, insertBuildingSchema, insertUpgradeSchema, insertAchievementSchema } from "@shared/schema";
 import { z } from "zod";
 
+// Rate limiting with sliding window (500 clicks per second per user)
+interface UserClickData {
+  clicks: { timestamp: number; count: number }[];
+  lastCleanup: number;
+}
+
+const userClickTracker = new Map<string, UserClickData>();
+const RATE_LIMIT_WINDOW_MS = 1000; // 1 second window
+const MAX_CLICKS_PER_WINDOW = 500;
+const CLEANUP_INTERVAL_MS = 60000; // Clean up old data every minute
+
+// Clean up old click data to prevent memory leaks
+setInterval(() => {
+  const now = Date.now();
+  for (const [userId, data] of userClickTracker.entries()) {
+    // Remove clicks older than the window
+    data.clicks = data.clicks.filter(click => now - click.timestamp < RATE_LIMIT_WINDOW_MS);
+    data.lastCleanup = now;
+    
+    // Remove users with no recent activity (older than 5 minutes)
+    if (data.clicks.length === 0 && now - data.lastCleanup > 300000) {
+      userClickTracker.delete(userId);
+    }
+  }
+}, CLEANUP_INTERVAL_MS);
+
+function checkRateLimit(userId: string, clickCount: number): { allowed: boolean; remainingClicks: number; resetTime: number } {
+  const now = Date.now();
+  
+  if (!userClickTracker.has(userId)) {
+    userClickTracker.set(userId, { clicks: [], lastCleanup: now });
+  }
+  
+  const userData = userClickTracker.get(userId)!;
+  
+  // Remove clicks outside the current window
+  userData.clicks = userData.clicks.filter(click => now - click.timestamp < RATE_LIMIT_WINDOW_MS);
+  
+  // Calculate current click count in the window
+  const currentClicks = userData.clicks.reduce((sum, click) => sum + click.count, 0);
+  
+  // Check if adding new clicks would exceed the limit
+  if (currentClicks + clickCount > MAX_CLICKS_PER_WINDOW) {
+    const remainingClicks = Math.max(0, MAX_CLICKS_PER_WINDOW - currentClicks);
+    const oldestClick = userData.clicks[0];
+    const resetTime = oldestClick ? oldestClick.timestamp + RATE_LIMIT_WINDOW_MS : now + RATE_LIMIT_WINDOW_MS;
+    
+    return { allowed: false, remainingClicks, resetTime };
+  }
+  
+  // Add the new clicks to the tracker
+  userData.clicks.push({ timestamp: now, count: clickCount });
+  
+  return { 
+    allowed: true, 
+    remainingClicks: MAX_CLICKS_PER_WINDOW - (currentClicks + clickCount),
+    resetTime: now + RATE_LIMIT_WINDOW_MS
+  };
+}
+
 // Building configuration
 const BUILDING_CONFIG = {
   candyMakers: { baseCost: 150, baseProduction: 0.5, costMultiplier: 1.15 },
@@ -146,6 +206,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (typeof clicks !== 'number' || clicks <= 0) {
         return res.status(400).json({ message: "Invalid click count" });
+      }
+      
+      // Basic validation: Maximum 500 clicks per batch to prevent abuse
+      if (clicks > 500) {
+        return res.status(400).json({ message: "Too many clicks in batch" });
+      }
+      
+      // Sliding window rate limiting: Maximum 500 clicks per second per user
+      const rateLimitResult = checkRateLimit(userId, clicks);
+      if (!rateLimitResult.allowed) {
+        return res.status(429).json({ 
+          message: "Rate limit exceeded", 
+          remainingClicks: rateLimitResult.remainingClicks,
+          resetTime: rateLimitResult.resetTime,
+          retryAfter: Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000)
+        });
       }
       
       const gameSave = await storage.getGameSave(userId);
