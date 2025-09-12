@@ -131,7 +131,6 @@ export default function MainGameArea({
           {/* Main clickable candy */}
           <Button
             onClick={handleCandyClick}
-            disabled={isClicking}
             className={cn(
               "relative w-64 h-64 mx-auto rounded-full bg-gradient-to-br from-primary via-secondary to-accent hover:from-primary/90 hover:via-secondary/90 hover:to-accent/90 transition-all duration-200 border-4 border-white/50 p-0 overflow-hidden",
               clickAnimation && "animate-pulse scale-110",

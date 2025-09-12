@@ -350,6 +350,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/game/active-tick', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { candiesAccrued } = req.body;
+      
+      if (typeof candiesAccrued !== 'number' || candiesAccrued < 0) {
+        return res.status(400).json({ message: "Invalid candies accrued" });
+      }
+      
+      const gameSave = await storage.getGameSave(userId);
+      if (!gameSave) {
+        return res.status(404).json({ message: "Game save not found" });
+      }
+      
+      if (candiesAccrued > 0) {
+        const currentCandies = parseInt(gameSave.candies.toString());
+        const currentTotalCandies = parseInt(gameSave.totalCandies.toString());
+        
+        const updatedGameSave = await storage.updateGameSave(userId, {
+          candies: (currentCandies + Math.floor(candiesAccrued)).toString(),
+          totalCandies: (currentTotalCandies + Math.floor(candiesAccrued)).toString(),
+        });
+        
+        const [buildings, upgrades] = await Promise.all([
+          storage.getBuildings(gameSave.id),
+          storage.getUpgrades(gameSave.id),
+        ]);
+        
+        const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+        
+        res.json({
+          candiesAccrued: Math.floor(candiesAccrued),
+          gameSave: { ...updatedGameSave, candiesPerSecond },
+        });
+      } else {
+        const [buildings, upgrades] = await Promise.all([
+          storage.getBuildings(gameSave.id),
+          storage.getUpgrades(gameSave.id),
+        ]);
+        
+        const candiesPerSecond = calculateCandiesPerSecond(buildings, upgrades);
+        res.json({ candiesAccrued: 0, gameSave: { ...gameSave, candiesPerSecond } });
+      }
+    } catch (error) {
+      console.error("Error processing active tick:", error);
+      res.status(500).json({ message: "Failed to process active tick" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

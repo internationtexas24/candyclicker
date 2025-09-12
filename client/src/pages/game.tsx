@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -44,6 +44,20 @@ export default function Game() {
   const queryClient = useQueryClient();
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now());
+  
+  // Click batching state
+  const [pendingClicks, setPendingClicks] = useState<number>(0);
+  const [batchTimeout, setBatchTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [maxBatchTimeout, setMaxBatchTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [firstClickTime, setFirstClickTime] = useState<number | null>(null);
+  
+  // Local optimistic state for real-time updates
+  const [localCandies, setLocalCandies] = useState<number>(0);
+  const [lastCpsUpdate, setLastCpsUpdate] = useState<number>(Date.now());
+  
+  // CPS synchronization state - using ref to avoid dependency issues
+  const accruedCandiesRef = useRef<number>(0);
+  const [lastCpsSync, setLastCpsSync] = useState<number>(Date.now());
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -65,6 +79,53 @@ export default function Game() {
     enabled: isAuthenticated,
     refetchInterval: 30000, // Refetch every 30 seconds
   });
+
+  // Sync local candies with server state
+  useEffect(() => {
+    if (gameState?.gameSave.candies) {
+      setLocalCandies(parseInt(gameState.gameSave.candies.toString()));
+    }
+  }, [gameState?.gameSave.candies]);
+
+  // Real-time CPS updates every second
+  useEffect(() => {
+    if (!gameState) return;
+    
+    const interval = setInterval(() => {
+      const candiesPerSecond = parseFloat(gameState.gameSave.candiesPerSecond?.toString() || '0');
+      if (candiesPerSecond > 0) {
+        setLocalCandies(prev => prev + candiesPerSecond);
+        accruedCandiesRef.current += candiesPerSecond;
+        setLastCpsUpdate(Date.now());
+      }
+    }, 1000);
+    
+    return () => clearInterval(interval);
+  }, [gameState?.gameSave.candiesPerSecond]);
+
+  // Sync accrued CPS with server every 3 seconds - fixed dependency issue
+  useEffect(() => {
+    if (!gameState) return;
+    
+    const syncInterval = setInterval(() => {
+      if (accruedCandiesRef.current >= 0.01) { // Only sync if we have minimal accrual
+        processActiveTick.mutate({ candiesAccrued: accruedCandiesRef.current });
+      }
+    }, 3000); // Sync every 3 seconds
+    
+    return () => clearInterval(syncInterval);
+  }, [gameState]); // Removed accruedCandies from dependencies to fix broken interval
+
+  // Periodic full refresh every 30 seconds as backup
+  useEffect(() => {
+    if (!gameState) return;
+    
+    const refreshInterval = setInterval(() => {
+      queryClient.invalidateQueries({ queryKey: ['/api/game/save'] });
+    }, 30000); // Full refresh every 30 seconds
+    
+    return () => clearInterval(refreshInterval);
+  }, [gameState, queryClient]);
 
   // Process passive income on focus
   useEffect(() => {
@@ -91,6 +152,68 @@ export default function Game() {
     };
   }, [gameState, lastUpdate]);
 
+  // Batch click processing
+  const processBatchedClicks = () => {
+    if (pendingClicks > 0) {
+      clickCandy.mutate(pendingClicks);
+      setPendingClicks(0);
+    }
+    if (batchTimeout) {
+      clearTimeout(batchTimeout);
+      setBatchTimeout(null);
+    }
+    if (maxBatchTimeout) {
+      clearTimeout(maxBatchTimeout);
+      setMaxBatchTimeout(null);
+    }
+    setFirstClickTime(null);
+  };
+
+  // Handle individual click with batching
+  const handleClick = () => {
+    // Immediately update local state for instant feedback
+    const clickPower = getClickPower();
+    setLocalCandies(prev => prev + clickPower);
+    
+    // Add to pending batch
+    setPendingClicks(prev => prev + 1);
+    
+    // Set first click time if this is the start of a new batch
+    if (firstClickTime === null) {
+      const now = Date.now();
+      setFirstClickTime(now);
+      
+      // Set maximum batch timeout (1 second max regardless of continuous clicking)
+      const maxTimeout = setTimeout(() => {
+        processBatchedClicks();
+      }, 1000);
+      setMaxBatchTimeout(maxTimeout);
+    }
+    
+    // Clear existing timeout and set new one
+    if (batchTimeout) {
+      clearTimeout(batchTimeout);
+    }
+    
+    // Process batch after 100ms of no clicks (or when max timeout fires)
+    const timeout = setTimeout(() => {
+      processBatchedClicks();
+    }, 100);
+    
+    setBatchTimeout(timeout);
+  };
+
+  // Calculate click power including upgrades
+  const getClickPower = () => {
+    if (!gameState) return 1;
+    let power = parseInt(gameState.gameSave.clickPower.toString());
+    const sugarRushUpgrade = gameState.upgrades.find(u => u.type === 'sugarRushFingers' && u.purchased);
+    if (sugarRushUpgrade) {
+      power *= 2; // Sugar rush doubles click power
+    }
+    return power;
+  };
+
   // Click candy mutation
   const clickCandy = useMutation({
     mutationFn: async (clicks: number = 1) => {
@@ -98,6 +221,7 @@ export default function Game() {
       return response.json();
     },
     onSuccess: (data) => {
+      // Update server state
       queryClient.setQueryData(['/api/game/save'], (oldData: GameState | undefined) => {
         if (!oldData) return oldData;
         return {
@@ -105,6 +229,9 @@ export default function Game() {
           gameSave: data.gameSave,
         };
       });
+
+      // Sync local candies with server response
+      setLocalCandies(parseInt(data.gameSave.candies.toString()));
 
       if (data.newAchievements?.length > 0) {
         setNewAchievements(prev => [...prev, ...data.newAchievements]);
@@ -146,6 +273,9 @@ export default function Game() {
         };
       });
 
+      // Fix purchase consistency - update local candies to match server
+      setLocalCandies(parseInt(data.gameSave.candies.toString()));
+
       toast({
         title: "Building Purchased!",
         description: `Cost: ${data.cost} candies`,
@@ -186,6 +316,9 @@ export default function Game() {
           upgrades: data.upgrades,
         };
       });
+
+      // Fix purchase consistency - update local candies to match server
+      setLocalCandies(parseInt(data.gameSave.candies.toString()));
 
       toast({
         title: "Upgrade Purchased!",
@@ -236,6 +369,37 @@ export default function Game() {
     },
   });
 
+  // Active tick mutation for continuous CPS sync
+  const processActiveTick = useMutation({
+    mutationFn: async ({ candiesAccrued }: { candiesAccrued: number }) => {
+      const response = await apiRequest('POST', '/api/game/active-tick', { candiesAccrued });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Update server state
+      queryClient.setQueryData(['/api/game/save'], (oldData: GameState | undefined) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          gameSave: data.gameSave,
+        };
+      });
+      
+      // Preserve fractional accuracy - carry forward remainder
+      const processedAmount = data.candiesAccrued || 0;
+      const remainder = accruedCandiesRef.current - processedAmount;
+      accruedCandiesRef.current = Math.max(0, remainder); // Keep fractional remainder
+      setLocalCandies(parseInt(data.gameSave.candies.toString()));
+      setLastCpsSync(Date.now());
+    },
+    onError: (error) => {
+      if (!isUnauthorizedError(error)) {
+        // Silently fail for active ticks to avoid spamming user
+        console.warn('Active tick failed:', error);
+      }
+    },
+  });
+
   if (isLoading || gameLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-pink-50 via-orange-50 to-purple-50 flex items-center justify-center">
@@ -258,6 +422,15 @@ export default function Game() {
     );
   }
 
+  // Create consistent game state with local candies for all components
+  const consistentGameState = {
+    ...gameState,
+    gameSave: {
+      ...gameState.gameSave,
+      candies: localCandies.toString()
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-orange-50 to-purple-50">
       <GameHeader />
@@ -265,19 +438,19 @@ export default function Game() {
       <main className="container mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
           <StatsPanel 
-            gameState={gameState} 
+            gameState={consistentGameState} 
             className="lg:col-span-1 order-2 lg:order-1"
           />
           
           <MainGameArea 
-            gameState={gameState}
-            onCandyClick={() => clickCandy.mutate(1)}
-            isClicking={clickCandy.isPending}
+            gameState={consistentGameState}
+            onCandyClick={handleClick}
+            isClicking={false}
             className="lg:col-span-2 order-1 lg:order-2"
           />
           
           <ShopPanel 
-            gameState={gameState}
+            gameState={consistentGameState}
             onPurchaseBuilding={(type) => purchaseBuilding.mutate(type)}
             onPurchaseUpgrade={(type) => purchaseUpgrade.mutate(type)}
             isPurchasing={purchaseBuilding.isPending || purchaseUpgrade.isPending}
