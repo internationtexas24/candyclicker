@@ -159,6 +159,7 @@ export const insertAchievementSchema = createInsertSchema(achievements).omit({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type PublicUser = Omit<User, 'password'>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type LoginUser = Pick<InsertUser, 'username' | 'password'>;
 export type GameSave = typeof gameSaves.$inferSelect;

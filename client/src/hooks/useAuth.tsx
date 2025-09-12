@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, React } from "react";
 import {
   useQuery,
   useMutation,
@@ -19,7 +19,7 @@ type AuthContextType = {
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }): JSX.Element {
+const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { toast } = useToast();
   const {
     data: user,
@@ -113,7 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       {children}
     </AuthContext.Provider>
   );
-}
+};
+
+export { AuthProvider };
 
 export function useAuth() {
   const context = useContext(AuthContext);

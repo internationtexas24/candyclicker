@@ -31,6 +31,7 @@ export function setupAuth(app: Express) {
     cookie: {
       secure: process.env.NODE_ENV === "production",
       httpOnly: true,
+      sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
     },
   };
@@ -89,7 +90,8 @@ export function setupAuth(app: Express) {
 
       req.login(user, (err) => {
         if (err) return next(err);
-        res.status(201).json(user);
+        const { password, ...safeUser } = user;
+        res.status(201).json(safeUser);
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -102,7 +104,8 @@ export function setupAuth(app: Express) {
 
   // Login endpoint
   app.post("/api/login", passport.authenticate("local"), (req, res) => {
-    res.status(200).json(req.user);
+    const { password, ...safeUser } = req.user as any;
+    res.status(200).json(safeUser);
   });
 
   // Logout endpoint
@@ -116,7 +119,8 @@ export function setupAuth(app: Express) {
   // User info endpoint
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    res.json(req.user);
+    const { password, ...safeUser } = req.user as any;
+    res.json(safeUser);
   });
 }
 
