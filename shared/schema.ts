@@ -81,7 +81,10 @@ export const upgrades = pgTable("upgrades", {
   purchased: boolean("purchased").notNull().default(false),
   purchasedAt: timestamp("purchased_at"),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  // Unique constraint for game_save_id + type combination
+  gameTypeUnique: unique("upgrade_game_type_unique").on(table.gameSaveId, table.type),
+}));
 
 // Achievements table
 export const achievements = pgTable("achievements", {
